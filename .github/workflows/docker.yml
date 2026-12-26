@@ -1,0 +1,51 @@
+# Builds and starts the web app with the same compose file as the server.
+name: Docker
+
+on:
+  pull_request:
+    paths: &paths
+      - "api/**"
+      - "app/**"
+      - "web/**"
+      - "deploy/server/**"
+      - "scripts/gen_app_snapshot.py"
+      - "data/kg_snapshots/**"
+      - ".github/workflows/docker.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  schedule:
+    # Weekly: base images and unpinned packages change without a commit here
+    - cron: "47 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: deploy/server
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the images
+        run: docker compose build --pull
+      - name: Start the stack
+        run: docker compose up -d
+      - name: Ask for the pages, the graph and a prediction
+        run: |
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:3003/api/health
+          curl -fsS http://127.0.0.1:3003/ | grep -q '<div id="app"'
+          curl -fsS 'http://127.0.0.1:3003/api/graph?center=b1c1' > /dev/null
+          curl -fsS http://127.0.0.1:3003/api/predict -H 'Content-Type: application/json' \
+            -d '{"profile":"b1c1","c_rate_1":4,"c_rate_2":4,"soc_transition_pct":40}' | grep prediction_cycles
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --tail 80

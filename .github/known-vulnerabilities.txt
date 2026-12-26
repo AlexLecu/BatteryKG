@@ -1,0 +1,6 @@
+# Known Python vulnerabilities that cannot be fixed yet (December 2026).
+# The security workflow skips them, so it only fails for new ones.
+# When a fix can be installed, update the package and delete its lines.
+
+# pillow: no fixed release
+CVE-2026-137940

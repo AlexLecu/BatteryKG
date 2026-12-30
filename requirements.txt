@@ -1,7 +1,7 @@
 # Core data stack
 numpy>=1.26
 pandas>=2.1
-pyarrow>=15.0          # Parquet I/O
+pyarrow>=26.0.1          # Parquet I/O
 scipy>=1.11
 
 # Dataset ingestion
